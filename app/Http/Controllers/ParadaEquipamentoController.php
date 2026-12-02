@@ -25,6 +25,7 @@ class ParadaEquipamentoController extends Controller
      */
     public function index(Request $request)
     {
+
         // ===============================
         // 📌 Carregar dados base
         // ===============================
@@ -62,17 +63,26 @@ class ParadaEquipamentoController extends Controller
         }
 
         // ===============================
-        // 🔎 Filtro por status
+        // 🔎 Filtro por status e padrão inicial
         // ===============================
         if ($request->filled('status')) {
-
             if ($request->status === 'ativo') {
                 // Ativo = não tem data de encerramento
-                $query->whereNull('ended_at');
+                $query->where(function ($q) {
+                    $q->whereNull('ended_at')
+                        ->orWhere('ended_at', '');
+                });
             } elseif ($request->status === 'finalizado') {
                 // Finalizado = tem data de encerramento
-                $query->whereNotNull('ended_at');
+                $query->whereNotNull('ended_at')
+                    ->where('ended_at', '!=', '');
             }
+        } elseif (empty(array_filter($request->except('page')))) {
+            // Sem filtros na URL: carrega apenas os não finalizados por padrão
+            $query->where(function ($q) {
+                $q->whereNull('ended_at')
+                    ->orWhere('ended_at', '');
+            });
         }
 
         // ===============================
@@ -89,16 +99,10 @@ class ParadaEquipamentoController extends Controller
         // ===============================
         // 📌 Ordenação e execução
         // ===============================
-        if (empty($request->all())) {
-        }
-
-
         $paradas = $query
-            ->whereNull('ended_at')
-            ->orwhere('ended_at', '')
             ->orderBy('created_at', 'desc')
             ->get();
-
+     
         // ===============================
         // 📌 Retorno da view
         // ===============================
@@ -120,6 +124,7 @@ class ParadaEquipamentoController extends Controller
             'descricao' => $request->descricao
         ]);
     }
+
     /**
      * Show the form for creating a new resource.
      *

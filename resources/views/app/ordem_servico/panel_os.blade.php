@@ -496,7 +496,7 @@
                                 <hr class="hr-sm">
                                 <div>📝 {{$ordem_servico->emissor}} </div>
                                 <hr class="hr-sm" id="responsavel">
-                                <div>🛠️ {{$ordem_servico->responsavel}}</div>
+                                <div>👷 {{$ordem_servico->responsavel}}</div>
                             </div>
                         </div>
                         <style>
