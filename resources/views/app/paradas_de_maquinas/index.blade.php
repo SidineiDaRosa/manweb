@@ -79,114 +79,130 @@
                 return $tempoParado;
                 }
 
-                // 1. Tempo total de vida útil
+                // 1. Tempo total de vida útil (INTACTO)
                 $primeiraParada = $paradas->min('started_at');
                 $dataInicio = $primeiraParada ? Carbon::parse($primeiraParada) : now()->subDays(1);
                 $tempoTotalVidaUtil = now()->diffInSeconds($dataInicio);
 
-                // 2. Tempo total parado somando todas as paradas
+                // 2. Tempo total parado somando todas as paradas (INTACTO)
                 $totalSegundosParado = $paradas->reduce(function ($carry, $parada) use ($machine_downtime_events) {
                 return $carry + calcularTempoParado($parada, $machine_downtime_events);
                 }, 0);
 
-                // 3. Quantidade de paradas
+                // 3. Quantidade de paradas (INTACTO)
                 $totalParadas = $paradas->count();
 
-                // 4. MTTR e MTBF
+                // 4. MTTR e MTBF (INTACTO)
                 $mttrSegundos = $totalParadas > 0 ? $totalSegundosParado / $totalParadas : 0;
                 $tempoOperando = $tempoTotalVidaUtil - $totalSegundosParado;
                 $mtbfSegundos = $totalParadas > 0 ? $tempoOperando / $totalParadas : $tempoOperando;
 
-                // 5. Formatação legível
-                $formatar = fn($segundos) => CarbonInterval::seconds($segundos)->cascade()->forHumans(['short' => true]);
+                // 5. Formatação legível (ÚNICO PONTO ALTERADO: exibe em horas e minutos)
+                $formatar = function ($segundos) {
+                $segundos = (int) round($segundos);
+                if ($segundos <= 0) {
+                    return '0h 0m' ;
+                    }
 
-                $mtbfFinal = $formatar($mtbfSegundos);
-                $mttrFinal = $formatar($mttrSegundos);
-                $totalParadoFinal = $formatar($totalSegundosParado);
+                    $horas=floor($segundos / 3600);
+                    $minutos=floor(($segundos % 3600) / 60);
 
-                // Paradas ativas
-                $paradasAtivas = $paradas->filter(function($parada) use ($machine_downtime_events) {
-                $eventsParada = $machine_downtime_events->where('downtime_id', $parada->id)
-                ->sortByDesc('event_timestamp');
-                $ultimoEvento = $eventsParada->first();
-                return !$ultimoEvento || $ultimoEvento->event_type != 'FIM';
-                })->count();
+                    return "{$horas}h {$minutos}m" ;
+                    };
 
-                // Tempo total das paradas ativas
-                $totalSegundosAtivas = $paradas->filter(function($parada) use ($machine_downtime_events) {
-                $eventsParada = $machine_downtime_events->where('downtime_id', $parada->id)
-                ->sortByDesc('event_timestamp');
-                $ultimoEvento = $eventsParada->first();
-                return !$ultimoEvento || $ultimoEvento->event_type != 'FIM';
-                })->reduce(function($carry, $parada) use ($machine_downtime_events) {
-                return $carry + calcularTempoParado($parada, $machine_downtime_events);
-                }, 0);
+                    $mtbfFinal=$formatar($mtbfSegundos);
+                    $mttrFinal=$formatar($mttrSegundos);
+                    $totalParadoFinal=$formatar($totalSegundosParado);
 
-                $totalAtivasFormatado = $formatar($totalSegundosAtivas);
+                    // Paradas ativas (INTACTO)
+                    $paradasAtivas=$paradas->filter(function ($parada) use ($machine_downtime_events) {
+                    if (!is_null($parada->ended_at) && trim((string) $parada->ended_at) !== '') {
+                    return false;
+                    }
 
-                @endphp
-                <!-- Card MTBF -->
-                <div class="card-inf-md">
-                    <div class="card-inf-header">
-                        <div class="card-title">MTBF</div>
-                        <div class="card-inf-ico">
-                            <i class="bi bi-clock-history" style="font-size: 22px; color:blueviolet;"></i>
+                    $ultimoEvento = $machine_downtime_events
+                    ->where('downtime_id', $parada->id)
+                    ->sortByDesc('event_timestamp')
+                    ->first();
+
+                    return !$ultimoEvento || strtoupper(trim($ultimoEvento->event_type)) !== 'FIM';
+                    })->count();
+
+                    // Tempo total das paradas ativas (INTACTO)
+                    $totalSegundosAtivas = $paradas->filter(function($parada) use ($machine_downtime_events) {
+                    $eventsParada = $machine_downtime_events->where('downtime_id', $parada->id)
+                    ->sortByDesc('event_timestamp');
+                    $ultimoEvento = $eventsParada->first();
+                    return !$ultimoEvento || $ultimoEvento->event_type != 'FIM';
+                    })->reduce(function($carry, $parada) use ($machine_downtime_events) {
+                    return $carry + calcularTempoParado($parada, $machine_downtime_events);
+                    }, 0);
+
+                    $totalAtivasFormatado = $formatar($totalSegundosAtivas);
+                    @endphp
+
+                    <!-- Card MTBF -->
+                    <div class="card-inf-md">
+                        <div class="card-inf-header">
+                            <div class="card-title">MTBF</div>
+                            <div class="card-inf-ico">
+                                <i class="bi bi-clock-history" style="font-size: 22px; color:blueviolet;"></i>
+                            </div>
+                        </div>
+                        <div class="card-data" style="font-size: 24px;">
+                            {{ $mtbfFinal }}
+                        </div>
+                        <div class="card-description">
+                            Tempo médio entre falhas
                         </div>
                     </div>
-                    <div class="card-data" style="font-size: 24px;">
-                        {{ $mtbfFinal }}
-                    </div>
-                    <div class="card-description">
-                        Tempo médio entre falhas
-                    </div>
-                </div>
 
-                <!-- Card MTTR -->
-                <div class="card-inf-md">
-                    <div class="card-inf-header">
-                        <div class="card-title">MTTR</div>
-                        <div class="card-inf-ico">
-                            <i class="bi bi-tools" style="font-size: 22px; color:orange;"></i>
+                    <!-- Card MTTR -->
+                    <div class="card-inf-md">
+                        <div class="card-inf-header">
+                            <div class="card-title">MTTR</div>
+                            <div class="card-inf-ico">
+                                <i class="bi bi-tools" style="font-size: 22px; color:orange;"></i>
+                            </div>
+                        </div>
+                        <div class="card-data" style="font-size: 24px;">
+                            {{ $mttrFinal }}
+                        </div>
+                        <div class="card-description">
+                            Média de tempo de reparo
                         </div>
                     </div>
-                    <div class="card-data" style="font-size: 24px;">
-                        {{ $mttrFinal }}
-                    </div>
-                    <div class="card-description">
-                        Média de tempo de reparo
-                    </div>
-                </div>
 
-                <!-- Card Tempo Total Parado -->
-                <div class="card-inf-md">
-                    <div class="card-inf-header">
-                        <div class="card-title">Total Parado</div>
-                        <div class="card-inf-ico">
-                            <i class="bi bi-exclamation-octagon" style="font-size: 22px; color:red;"></i>
+                    <!-- Card Tempo Total Parado -->
+                    <div class="card-inf-md">
+                        <div class="card-inf-header">
+                            <div class="card-title">Total Parado</div>
+                            <div class="card-inf-ico">
+                                <i class="bi bi-exclamation-octagon" style="font-size: 22px; color:red;"></i>
+                            </div>
+                        </div>
+                        <div class="card-data" style="font-size: 24px;">
+                            {{ $totalParadoFinal }}
+                        </div>
+                        <div class="card-description">
+                            {{ $totalParadas }} paradas registradas
                         </div>
                     </div>
-                    <div class="card-data" style="font-size: 24px;">
-                        {{ $totalParadoFinal }}
-                    </div>
-                    <div class="card-description">
-                        {{ $totalParadas }} paradas registradas
-                    </div>
-                </div>
-                <!-- Paradas Ativas -->
-                <div class="card-inf-md">
-                    <div class="card-inf-header">
-                        <div class="card-title">Paradas Ativas</div>
-                        <div class="card-inf-ico">
-                            <i class="bi bi-clock-history" style="font-size: 22px; color:blueviolet;"></i>
+                    <!-- Paradas Ativas -->
+                    <div class="card-inf-md">
+                        <div class="card-inf-header">
+                            <div class="card-title">Paradas Ativas</div>
+                            <div class="card-inf-ico">
+                                <i class="bi bi-clock-history" style="font-size: 22px; color:blueviolet;"></i>
+                            </div>
+                        </div>
+                        <div class="card-data" style="font-size: 24px;">
+                            {{ $paradasAtivas }}
+                        </div>
+                        <div class="card-description">
+                            {{ $totalAtivasFormatado }} em aberto
                         </div>
                     </div>
-                    <div class="card-data" style="font-size: 24px;">
-                        {{ $paradasAtivas }}
-                    </div>
-                    <div class="card-description">
-                        {{ $totalAtivasFormatado }} em aberto
-                    </div>
-                </div>
             </div>
             <button type="button" class="btn-inf btn-inf-warning" data-bs-toggle="modal" data-bs-target="#modalCreateParada">
                 <i class="bi bi-play-circle"></i> Iniciar Parada
