@@ -517,6 +517,7 @@ if (!empty($ordemServico->link_foto)) {
                 <div class="pt-col-50">
                     <strong>[ ] Choque Elétrico</strong> (Painéis/Circuitos)
                     <div class="pt-checkbox-group">
+                        [ ] Desenergização<br>
                         [ ] LOTO realizado (Bloqueio)<br>
                         [ ] Ferramentas isoladas<br>
                         [ ] Teste de ausência de tensão
@@ -540,6 +541,7 @@ if (!empty($ordemServico->link_foto)) {
                     <strong>[ ] Risco Químico</strong> (Produtos químicos)
                     <div class="pt-checkbox-group">
                         [ ] Monitoramento / Inalação de gases<br>
+                        [ ] Uso de mascaras/especiais de carvão ativado<br>
                         [ ] Contato com produtos químicos<br>
                     </div>
                 </div>
