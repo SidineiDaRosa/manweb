@@ -552,8 +552,8 @@ if (!empty($ordemServico->link_foto)) {
                     <strong>[ ] Espaço confinado</strong>
                     <div class="pt-checkbox-group">
                         [ ] Teste de presença de gases<br>
-                        [ ] Ventialção<br>
-                        [ ] Isolção de área<br>
+                        [ ] Ventilação<br>
+                        [ ] Isolaçãode área<br>
                     </div>
                 </div>
 
