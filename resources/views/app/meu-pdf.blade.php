@@ -553,7 +553,7 @@ if (!empty($ordemServico->link_foto)) {
                     <div class="pt-checkbox-group">
                         [ ] Teste de presença de gases<br>
                         [ ] Ventilação<br>
-                        [ ] Isolaçãode área<br>
+                        [ ] Isolação de área<br>
                     </div>
                 </div>
 
